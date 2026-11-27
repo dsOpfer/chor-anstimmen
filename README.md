@@ -5,6 +5,12 @@ lässt sich auf dem Startbildschirm installieren und funktioniert danach offline
 
 ## Funktionen
 - Lieder mit Starttönen für Tenor 1, Tenor 2, Bass 1 und Bass 2 anlegen, bearbeiten und löschen
+- Töne direkt auf Notenlinien eingeben (Tenöre im oktavierten Violinschlüssel, Bässe im Bassschlüssel):
+  tippen oder ziehen, Feinkorrektur mit ▲ ▼, Vorzeichen ♭ ♮ ♯ (Gis und As werden unterschieden)
+- Liedansicht zeigt alle vier Töne als Akkord in Notenschrift
+- Schutz vor Datenverlust: Rückfrage bei ungespeicherten Änderungen (auch bei der Zurück-Taste),
+  Entwurf wird nach einem Absturz wieder angeboten, Löschen nur im Bearbeiten-Fenster mit Rückfrage
+  und „Rückgängig“, Hinweis wenn eine Sicherung fällig ist, dauerhafter Speicher wird beim Browser angefragt
 - Lied auswählen: Töne als grosse Tasten, einzeln antippen oder **Alle zusammen** / **Nacheinander** abspielen
 - Klavierton wird in der App erzeugt (Web Audio), es braucht keine Sounddateien und kein Internet
 - Export/Import aller Lieder als JSON-Datei (Teilen über Mail/WhatsApp/Drive oder als Download)
@@ -44,7 +50,7 @@ Lokal testen am PC: `python -m http.server 8000` in diesem Ordner starten und `h
 ## Dateien
 | Datei | Zweck |
 |---|---|
-| `index.html` | die ganze App (UI, Klangerzeugung, Speicher, Import/Export) |
+| `index.html` | die ganze App (UI, Notenlinien, Klangerzeugung, Speicher, Import/Export). Notensymbole aus GNU FreeSerif (GPL mit Font-Ausnahme) |
 | `manifest.webmanifest` | App-Name und Icons für die Installation |
 | `sw.js` | Service Worker für den Offline-Betrieb |
 | `icon-192.png`, `icon-512.png` | App-Icons |

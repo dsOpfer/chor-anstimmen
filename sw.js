@@ -1,5 +1,5 @@
 // Offline-Cache: liefert sofort aus dem Cache und aktualisiert im Hintergrund.
-const CACHE = 'chor-anstimmen-v1';
+const CACHE = 'chor-anstimmen-v2';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

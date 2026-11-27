@@ -11,7 +11,7 @@
 <style>
   :root {
     --bg: #14202e; --card: #1f3a5f; --card2: #284a75; --fg: #f1f5fb; --muted: #a9b8cc;
-    --accent: #f0b429; --danger: #d64545; --radius: 14px;
+    --accent: #f0b429; --danger: #d64545; --radius: 14px; --paper: #0f1924;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--fg);
@@ -25,6 +25,7 @@
   button { border: 0; border-radius: var(--radius); background: var(--card2); padding: 14px 16px;
     cursor: pointer; min-height: 52px; touch-action: manipulation; }
   button:active { filter: brightness(1.25); }
+  button:disabled { opacity: .35; cursor: default; filter: none; }
   button.primary { background: var(--accent); color: #1b1b1b; font-weight: 700; }
   button.danger { background: var(--danger); }
   button.icon { background: transparent; min-height: 40px; min-width: 40px; padding: 4px 10px; font-size: 1.5rem; }
@@ -34,7 +35,7 @@
   .big { width: 100%; margin-top: 16px; font-size: 1.3rem; min-height: 68px; }
   input[type=search], input[type=text], input[type=number], select {
     width: 100%; padding: 12px 14px; border-radius: var(--radius); border: 1px solid #3c5a80;
-    background: #0f1924; min-height: 50px; }
+    background: var(--paper); min-height: 50px; }
   ul.list { list-style: none; padding: 0; margin: 12px 0 0; }
   ul.list li { background: var(--card); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 8px;
     display: flex; flex-direction: column; cursor: pointer; }
@@ -54,21 +55,60 @@
   .tone.flash .reg, .tone.flash .sci { color: #333; }
   .tone:disabled { opacity: .4; }
   .field { margin-top: 14px; }
-  .field label { display: block; color: var(--muted); margin-bottom: 4px; font-size: .95rem; }
+  .field label, .lbl { display: block; color: var(--muted); margin-bottom: 4px; font-size: .95rem; }
   .row { display: flex; gap: 8px; align-items: center; }
   .row select { flex: 1; }
   .row button { min-width: 56px; }
   textarea { width: 100%; min-height: 60px; padding: 12px; border-radius: var(--radius); border: 1px solid #3c5a80;
-    background: #0f1924; color: inherit; font: inherit; }
+    background: var(--paper); color: inherit; font: inherit; }
   .hint { color: var(--muted); font-size: .9rem; margin-top: 18px; }
-  .hint code { background: #0f1924; padding: 1px 5px; border-radius: 4px; }
+  .hint code { background: var(--paper); padding: 1px 5px; border-radius: 4px; }
   input[type=range] { width: 100%; }
   dialog { border: 0; border-radius: var(--radius); background: var(--card); color: var(--fg); max-width: 92vw; padding: 20px; }
   dialog::backdrop { background: #000a; }
   dialog .btns { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
   #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #000d; color: #fff;
-    padding: 10px 18px; border-radius: 20px; opacity: 0; transition: opacity .25s; pointer-events: none; max-width: 90vw; }
+    padding: 10px 18px; border-radius: 20px; opacity: 0; transition: opacity .25s; pointer-events: none; max-width: 90vw; z-index: 20; }
   #toast.show { opacity: 1; }
+  #snack { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; gap: 8px; align-items: center;
+    background: #000e; color: #fff; padding: 6px 6px 6px 18px; border-radius: 26px; opacity: 0; pointer-events: none;
+    transition: opacity .25s; width: max-content; max-width: 94vw; z-index: 21; }
+  #snack.show { opacity: 1; pointer-events: auto; }
+  #snack button { background: transparent; color: var(--accent); font-weight: 700; min-height: 44px; padding: 8px 14px; }
+
+  /* Notenlinien */
+  .paper { background: var(--paper); border: 1px solid #3c5a80; border-radius: var(--radius); padding: 4px 6px; margin-top: 10px; }
+  .paper svg { display: block; width: 100%; height: auto; }
+  svg .ln { stroke: #8ea2bb; stroke-width: 1; }
+  svg .clef { fill: #c9d5e4; }
+  svg .clef8 { fill: #c9d5e4; font: 700 10px system-ui, sans-serif; }
+  svg .nt { fill: var(--fg); transition: fill .15s; }
+  svg .nt.sel { fill: var(--accent); }
+  svg .nt.flash { fill: var(--accent); }
+  svg .lbl { fill: var(--muted); font: 9px system-ui, sans-serif; }
+  #staff { touch-action: none; cursor: pointer; }
+  .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 4px; }
+  .chip { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; min-height: 62px; background: var(--card); }
+  .chip small { color: var(--muted); font-size: .8rem; white-space: nowrap; }
+  .chip b { font-size: 1.35rem; }
+  .chip.sel { background: var(--card2); box-shadow: inset 0 0 0 3px var(--accent); }
+  .cur { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .cur .cn { flex: 1; font-size: 1.7rem; font-weight: 700; }
+  .cur .cn small { color: var(--muted); font-size: .9rem; font-weight: 400; margin-left: 6px; }
+  .cur button { min-height: 48px; padding: 8px 14px; }
+  .ctl { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 8px; }
+  .ctl button { padding: 6px 0; font-size: 1.35rem; min-height: 54px; }
+  .ctl button.on { background: var(--accent); color: #1b1b1b; }
+  .ctl button.sm { font-size: .95rem; }
+  .ctl button[data-acc] { font-size: 1.9rem; line-height: 1; }
+  .tip { color: var(--muted); font-size: .85rem; margin: 4px 2px 0; }
+  .delzone { margin-top: 36px; padding-top: 14px; border-top: 1px solid #2c4566; }
+  .delzone button { width: 100%; background: transparent; color: #ff9b9b; border: 1px solid #7a3a3a; min-height: 48px; }
+  .banner { margin-top: 12px; padding: 8px 8px 8px 14px; background: #3a2f10; border: 1px solid var(--accent);
+    border-radius: var(--radius); display: flex; gap: 10px; align-items: center; }
+  .banner span { flex: 1; font-size: .92rem; }
+  .banner button { min-height: 44px; padding: 8px 12px; background: var(--accent); color: #1b1b1b; font-weight: 700; }
+  .ok { color: #7fd99a; } .warn { color: #ffcf6b; }
 </style>
 </head>
 <body>
@@ -78,59 +118,106 @@
   <button id="btnSettings" class="icon" aria-label="Einstellungen">⚙</button>
 </header>
 <main id="app"></main>
-<input type="file" id="fileIn" hidden>
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
 <dialog id="dlg"><div id="dlgMsg"></div><div class="btns" id="dlgBtns"></div></dialog>
 <div id="toast"></div>
+<div id="snack"><span id="snackMsg"></span><button id="snackBtn"></button></div>
 
 <script>
 'use strict';
 
 /* ---------- Konstanten & Notennamen ---------- */
 const REG = [
-  { k: 't1', n: 'Tenor 1', x: 'tenor1' },
-  { k: 't2', n: 'Tenor 2', x: 'tenor2' },
-  { k: 'b1', n: 'Bass 1',  x: 'bass1'  },
-  { k: 'b2', n: 'Bass 2',  x: 'bass2'  },
+  { k: 't1', n: 'Tenor 1', x: 'tenor1', clef: 'g8' },
+  { k: 't2', n: 'Tenor 2', x: 'tenor2', clef: 'g8' },
+  { k: 'b1', n: 'Bass 1',  x: 'bass1',  clef: 'f'  },
+  { k: 'b2', n: 'Bass 2',  x: 'bass2',  clef: 'f'  },
 ];
-const DE = ['C','Cis','D','Es','E','F','Fis','G','As','A','B','H'];
-const EN = ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
-const MIN = 33, MAX = 81;                  // A1 .. A5
+const SHARP = ['C','Cis','D','Dis','E','F','Fis','G','Gis','A','Ais','H'];
+const FLAT  = ['C','Des','D','Es','E','F','Ges','G','As','A','B','H'];
+const LET_EN = ['C','D','E','F','G','A','B'];
+const STEP_PC = [0, 2, 4, 5, 7, 9, 11];                  // Stammtöne C D E F G A H
+const DEF_FLAT = { 1: false, 3: true, 6: false, 8: true, 10: true };   // Standard: Cis, Es, Fis, As, B
+const MIN = 33, MAX = 81;                                  // A1 .. A5
 const DEFAULT_NOTES = { t1: 60, t2: 55, b1: 52, b2: 48 };
-const SKEY = 'chor-anstimmen.songs', CKEY = 'chor-anstimmen.settings';
+const SKEY = 'chor-anstimmen.songs', CKEY = 'chor-anstimmen.settings',
+      MKEY = 'chor-anstimmen.meta', DKEY = 'chor-anstimmen.draft';
 
+const pcOf = m => ((m % 12) + 12) % 12;
+const isBlack = pc => pc in DEF_FLAT;
 const octave = m => Math.floor(m / 12) - 1;
-const sciDe = m => DE[m % 12] + octave(m);           // z.B. Fis3
-const sciEn = m => EN[m % 12] + octave(m);           // z.B. F♯3
-function helm(m) {                                    // Helmholtz: C, c, c', c''
-  const o = octave(m), b = DE[m % 12];
+/* sp = '#' oder 'b' legt fest, ob eine schwarze Taste als Kreuz- oder b-Ton geschrieben wird (Gis/As). */
+const isFlat = (m, sp) => { const pc = pcOf(m); return isBlack(pc) && (sp ? sp === 'b' : DEF_FLAT[pc]); };
+function spelled(m, sp) {                                  // -> { step: 0..6, acc: -1|0|1, oct }
+  const pc = pcOf(m), oct = octave(m);
+  if (!isBlack(pc)) return { step: STEP_PC.indexOf(pc), acc: 0, oct };
+  return isFlat(m, sp) ? { step: STEP_PC.indexOf(pc + 1), acc: -1, oct } : { step: STEP_PC.indexOf(pc - 1), acc: 1, oct };
+}
+const diat = s => s.oct * 7 + s.step;                      // diatonische Stufe (für die Notenlinien)
+const fromDiat = (d, acc) => { const oct = Math.floor(d / 7); return (oct + 1) * 12 + STEP_PC[d - oct * 7] + acc; };
+const nameDe = (m, sp) => (isFlat(m, sp) ? FLAT : SHARP)[pcOf(m)];
+const nameEn = (m, sp) => { const s = spelled(m, sp); return LET_EN[s.step] + (s.acc > 0 ? '♯' : s.acc < 0 ? '♭' : ''); };
+const sciDe = (m, sp) => nameDe(m, sp) + octave(m);       // z.B. Fis3
+const sciEn = (m, sp) => nameEn(m, sp) + octave(m);       // z.B. F♯3
+function helm(m, sp) {                                     // Helmholtz: C, c, c', c''
+  const o = octave(m), b = nameDe(m, sp);
   if (o >= 3) return b.toLowerCase() + "'".repeat(o - 3);
   if (o === 2) return b;
   return b + ','.repeat(2 - o);
 }
-/* Akzeptiert deutsche Namen ("Fis3", "Es2", "B2"=B♭, "H2"), "F#3" oder MIDI-Nummer. */
+/* Akzeptiert deutsche Namen ("Fis3", "Es2", "B2"=B♭, "H2"), "F#3" oder MIDI-Nummer.
+   Rückgabe: null (kein Ton), undefined (ungültig) oder { m, sp }. */
 function parseNote(v) {
   if (v === null || v === undefined || v === '' || v === '-') return null;
-  if (typeof v === 'number') return Number.isInteger(v) && v >= 0 && v <= 127 ? v : undefined;
+  if (typeof v === 'number') return Number.isInteger(v) && v >= 0 && v <= 127 ? { m: v } : undefined;
   const s = String(v).trim();
   if (/^\d+$/.test(s)) return parseNote(+s);
-  const m = s.match(/^([A-Ha-h])(is|es|s|#)?(-?\d)$/);
-  if (!m) return undefined;
-  let pc = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, H: 11, B: 10 }[m[1].toUpperCase()];
-  if (m[2] === 'is' || m[2] === '#') pc++;
-  else if (m[2] === 'es' || m[2] === 's') pc--;
-  return (+m[3] + 1) * 12 + pc;
+  const r = s.match(/^([A-Ha-h])(is|es|s|#|♯|♭)?(-?\d)$/);
+  if (!r) return undefined;
+  const L = r[1].toUpperCase();
+  let pc = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, H: 11, B: 10 }[L], sp = L === 'B' ? 'b' : undefined;
+  if (r[2] === 'is' || r[2] === '#' || r[2] === '♯') { pc++; sp = '#'; }
+  else if (r[2]) { pc--; sp = 'b'; }
+  const m = (+r[3] + 1) * 12 + pc;
+  if (m < 0 || m > 127) return undefined;
+  return isBlack(pcOf(m)) ? { m, sp } : { m };
 }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const noteOf = (s, k) => s.notes[k] == null ? null : { m: s.notes[k], sp: (s.spell || {})[k] };
 
-/* ---------- Speicher ---------- */
-let songs = load(SKEY, []);
-let settings = Object.assign({ a4: 440, dur: 3.5, gap: 0.7 }, load(CKEY, {}));
+/* ---------- Speicher ----------
+   Die Liederliste wird vor jeder Änderung frisch aus dem Speicher gelesen. Vorher konnte ein zweites,
+   im Hintergrund noch offenes App-Fenster (z.B. installierte App + Browser-Tab) mit seinem veralteten
+   Stand die neueren Lieder überschreiben. */
 function load(k, def) { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } }
-const saveSongs = () => localStorage.setItem(SKEY, JSON.stringify(songs));
+let lastRaw = localStorage.getItem(SKEY);
+let songs = loadSongs();
+let settings = Object.assign({ a4: 440, dur: 3.5, gap: 0.7 }, load(CKEY, {}));
+let meta = Object.assign({ modified: 0, exported: 0 }, load(MKEY, {}));
+function loadSongs() {
+  lastRaw = localStorage.getItem(SKEY);
+  try { const a = JSON.parse(lastRaw); return Array.isArray(a) ? a : []; } catch { return []; }
+}
+function saveSongs() {
+  try {
+    lastRaw = JSON.stringify(songs);
+    localStorage.setItem(SKEY, lastRaw);
+    meta.modified = Date.now(); saveMeta();
+  } catch (e) { ask('Speichern fehlgeschlagen: ' + esc(e.message || e), [{ label: 'OK', value: 1 }]); }
+  requestPersist();
+}
+function mutate(fn) { songs = loadSongs(); const r = fn(); saveSongs(); return r; }
 const saveSettings = () => localStorage.setItem(CKEY, JSON.stringify(settings));
+const saveMeta = () => localStorage.setItem(MKEY, JSON.stringify(meta));
 const byId = id => songs.find(s => s.id === id);
 const sorted = () => [...songs].sort((a, b) => a.name.localeCompare(b.name, 'de', { sensitivity: 'base' }));
+/* Bittet den Browser, die Daten nicht bei Speicherknappheit automatisch zu löschen. */
+async function requestPersist() {
+  try { if (navigator.storage && navigator.storage.persist && !(await navigator.storage.persisted())) return await navigator.storage.persist(); }
+  catch {}
+}
+async function isPersisted() { try { return navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : null; } catch { return null; } }
 
 /* ---------- Audio: synthetischer Klavierton ---------- */
 let ctx, master;
@@ -184,11 +271,93 @@ function stopAll() {
   const t = ctx.currentTime;
   active.forEach(g => { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 0.08); });
   active.clear();
-  document.querySelectorAll('.tone.flash').forEach(b => b.classList.remove('flash'));
+  document.querySelectorAll('.flash').forEach(b => b.classList.remove('flash'));
 }
-function flash(el, delay = 0) {
-  if (!el) return;
-  setTimeout(() => { el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 600); }, delay * 1000);
+function flash(els, delay = 0) {
+  els = (Array.isArray(els) ? els : [els]).filter(Boolean);
+  setTimeout(() => { els.forEach(el => el.classList.add('flash')); setTimeout(() => els.forEach(el => el.classList.remove('flash')), 600); }, delay * 1000);
+}
+
+/* ---------- Notenlinien (SVG) ----------
+   Tenöre im oktavierten Violinschlüssel (klingt eine Oktave tiefer), Bässe im Bassschlüssel.
+   Notensymbole: Umrisse aus der Schrift GNU FreeSerif (GPL mit Font-Ausnahme). */
+const GLYPH = {
+  gclef: "M434 2Q464 -103 464 -170Q464 -223 427.0 -257.0Q390 -291 337 -291Q287 -291 250.0 -261.5Q213 -232 213 -190Q213 -160 233.5 -133.5Q254 -107 283.5 -107.0Q313 -107 331.5 -128.5Q350 -150 350 -178Q350 -240 280 -240Q298 -268 338 -268Q353 -268 368.5 -263.5Q384 -259 401.0 -248.0Q418 -237 428.5 -213.5Q439 -190 439 -157Q439 -136 411 -6Q389 -12 356 -12Q259 -12 189.5 60.0Q120 132 120 232Q120 267 131.5 303.0Q143 339 157.5 366.5Q172 394 200.5 428.5Q229 463 248.5 483.5Q268 504 303 539Q280 621 280 689Q280 779 313.0 839.5Q346 900 379 900Q389 900 401.5 887.0Q414 874 426.0 851.0Q438 828 446.5 790.5Q455 753 455 710Q455 551 342 447L368 329Q384 332 397 332Q458 332 500.0 282.5Q542 233 542 162Q542 44 434 2ZM426 746Q426 801 394 801Q358 801 333.0 748.0Q308 695 308 630Q308 588 321 557Q359 580 392.5 639.5Q426 699 426 746ZM498 128Q498 183 466.0 216.0Q434 249 383 249L428 23Q498 52 498 128ZM407 17 361 247Q334 241 311.5 214.0Q289 187 289 158Q289 143 295.0 128.5Q301 114 309.5 104.0Q318 94 327.0 86.0Q336 78 342.0 74.5Q348 71 348 71L340 66Q307 75 277.5 106.0Q248 137 248 184Q248 231 277.5 270.5Q307 310 343 323L325 430Q168 299 168 177Q168 104 223.0 55.0Q278 6 348 6Q365 6 407 17Z",
+  fclef: "M564 704Q582 704 594.5 691.0Q607 678 607.0 661.0Q607 644 593.0 631.0Q579 618 563 618Q521 618 521 663Q521 681 534.0 692.5Q547 704 564 704ZM607 469Q607 450 594.0 437.0Q581 424 564 424Q521 424 521 469Q521 485 533.5 498.0Q546 511 564.0 511.0Q582 511 594.5 497.0Q607 483 607 469ZM285 757Q366 757 421.0 701.5Q476 646 476 569Q476 531 465.5 495.0Q455 459 432.0 426.5Q409 394 386.0 367.0Q363 340 326.0 313.0Q289 286 264.0 267.5Q239 249 196.5 226.0Q154 203 135.5 193.5Q117 184 80 166L75 182Q76 183 102.0 200.0Q128 217 144.0 227.5Q160 238 191.5 263.0Q223 288 244.0 309.5Q265 331 291.5 363.5Q318 396 334.0 427.0Q350 458 361.5 498.0Q373 538 373 578Q373 735 262 735Q225 735 199.0 725.5Q173 716 161.5 702.0Q150 688 145.0 677.5Q140 667 140 659Q140 644 160 644Q168 644 179.0 647.5Q190 651 194 651Q221 651 239.0 634.0Q257 617 257 592Q257 563 235.0 544.0Q213 525 183 525Q144 525 119.0 548.0Q94 571 94 607Q94 673 150.5 715.0Q207 757 285 757Z",
+  sharp: "M365 24 319 6V-193L275 -209V-10L138 -63V-262L94 -279V-80L50 -96V0L94 17V262L50 245V341L94 358V589L138 606V376L275 429V659L319 675V446L365 464V366L319 348V104L365 122ZM275 88V332L138 279V34Z",
+  flat: "M222 441Q275 441 302.0 408.0Q329 375 329 317Q329 273 299.5 234.0Q270 195 192.5 117.0Q115 39 56 -34V783L99 802V402Q148 441 222 441ZM232 308Q232 373 183 373Q159 373 134.5 358.5Q110 344 99 319V87Q159 155 195.5 214.5Q232 274 232 308Z",
+  natural: "M324 -273 280 -290V3L56 -87V656L99 675V344L324 433ZM280 93V328L99 254V19Z",
+  whole: "M196 190Q265 190 313.0 163.5Q361 137 361 88Q361 41 314.0 15.5Q267 -10 201 -10Q132 -10 85.0 16.0Q38 42 38 93Q38 129 67.5 152.0Q97 175 130.0 182.5Q163 190 196 190ZM142 119Q142 77 161.0 45.0Q180 13 210 13Q256 13 256 63Q256 103 237.5 134.5Q219 166 187 166Q142 166 142 119Z",
+};
+const HS = 5;                                              // halber Linienabstand
+const CLEFS = { g8: { bottom: 23 }, f: { bottom: 18 } };   // diatonische Stufe der untersten Linie (E3 bzw. G2)
+const ACC = {
+  '1':  { d: GLYPH.sharp,   k: .028, r: 365, cy: 160 },
+  '-1': { d: GLYPH.flat,    k: .026, r: 329, cy: 170 },
+  '0':  { d: GLYPH.natural, k: .027, r: 324, cy: 180 },
+};
+const posOf = (clef, n) => diat(spelled(n.m, n.sp)) - CLEFS[clef].bottom;
+function clefSvg(clef, x, y0) {                            // y0 = y-Koordinate der untersten Linie
+  if (clef === 'f') return `<path class="clef" transform="translate(${x - 4.7},${y0 - 30}) scale(.0625,-.0625) translate(0,-535)" d="${GLYPH.fclef}"/>`;
+  return `<path class="clef" transform="translate(${x - 7.5},${y0 - 10}) scale(.0625,-.0625) translate(0,-170)" d="${GLYPH.gclef}"/>
+    <text class="clef8" x="${x + 13}" y="${y0 + 28}" text-anchor="middle">8</text>`;
+}
+function staffLines(x1, x2, y0) {
+  let s = '';
+  for (let i = 0; i < 5; i++) s += `<line class="ln" x1="${x1}" x2="${x2}" y1="${y0 - i * 2 * HS}" y2="${y0 - i * 2 * HS}"/>`;
+  return s;
+}
+/* notes: [{ m, sp, cls, attr }] – werden als Akkord an Position x gezeichnet */
+function chordSvg(clef, notes, x, y0, showNatural) {
+  const items = notes.map(n => ({ ...n, pos: posOf(clef, n), acc: spelled(n.m, n.sp).acc }))
+    .sort((a, b) => a.pos - b.pos || a.m - b.m);
+  let out = '', prev = null;
+  items.forEach(it => {                                    // Sekunde/Prim: obere Note nach rechts versetzen
+    it.dx = prev && !prev.dx && it.pos - prev.pos <= 1 ? 15 : 0;
+    prev = it;
+  });
+  const lo = Math.min(0, ...items.map(i => i.pos)), hi = Math.max(8, ...items.map(i => i.pos));
+  const maxDx = Math.max(0, ...items.map(i => i.dx));
+  for (let p = -2; p >= lo; p -= 2) out += `<line class="ln" x1="${x - 11}" x2="${x + 11 + maxDx}" y1="${y0 - p * HS}" y2="${y0 - p * HS}"/>`;
+  for (let p = 10; p <= hi; p += 2) out += `<line class="ln" x1="${x - 11}" x2="${x + 11 + maxDx}" y1="${y0 - p * HS}" y2="${y0 - p * HS}"/>`;
+  let col = 0, lastAcc = null;
+  [...items].reverse().forEach(it => {                     // Vorzeichen von oben nach unten staffeln
+    const y = y0 - it.pos * HS;
+    let g = `<path transform="translate(${x + it.dx},${y}) scale(.047,-.047) translate(-199.5,-90)" d="${GLYPH.whole}"/>`;
+    if (it.acc || showNatural) {
+      col = lastAcc !== null && lastAcc - it.pos < 6 ? col + 1 : 0;
+      lastAcc = it.pos;
+      const a = ACC[String(it.acc)];
+      g += `<path transform="translate(${x - 10.5 - col * 10},${y}) scale(${a.k},${-a.k}) translate(${-a.r},${-a.cy})" d="${a.d}"/>`;
+    }
+    out += `<g class="nt ${it.cls || ''}" ${it.attr || ''}>${g}</g>`;
+  });
+  return out;
+}
+/* Ein einzelnes Notensystem für den Editor; die Note liegt in einer eigenen Ebene (#nl),
+   damit sie beim Ziehen ohne Neuaufbau des ganzen Bildes verschoben werden kann. */
+const ED = { W: 170, posMin: -5, posMax: 13, noteX: 112 };
+ED.y0 = ED.posMax * HS + 8; ED.H = ED.y0 - ED.posMin * HS + 10;
+const noteLayer = (clef, n) => n ? chordSvg(clef, [{ ...n, cls: 'sel' }], ED.noteX, ED.y0)
+  : `<text class="lbl" x="${ED.noteX}" y="${ED.y0 - 4 * HS + 3}" text-anchor="middle">kein Ton</text>`;
+function editorStaffSvg(clef, n) {
+  return `<svg id="staff" viewBox="0 0 ${ED.W} ${ED.H}" xmlns="http://www.w3.org/2000/svg">
+    <rect x="0" y="0" width="${ED.W}" height="${ED.H}" fill="transparent"/>
+    ${staffLines(2, ED.W - 2, ED.y0)}${clefSvg(clef, 18, ED.y0)}<g id="nl">${noteLayer(clef, n)}</g></svg>`;
+}
+/* Zwei Systeme (Tenöre / Bässe) für die Liedansicht */
+function systemSvg(s) {
+  const W = 300, x = 160, y0a = 66, y0b = y0a + 92, H = y0b + 34;
+  const grp = clef => REG.filter(r => r.clef === clef && s.notes[r.k] != null)
+    .map(r => ({ ...noteOf(s, r.k), attr: `data-n="${r.k}"` }));
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" aria-label="Anstimmtöne in Notenschrift">
+    <line class="ln" x1="2" x2="2" y1="${y0a - 40}" y2="${y0b}" stroke-width="1.5"/>
+    ${staffLines(2, W - 2, y0a)}${clefSvg('g8', 18, y0a)}
+    ${staffLines(2, W - 2, y0b)}${clefSvg('f', 18, y0b)}
+    <text class="lbl" x="${W - 6}" y="${y0a - 44}" text-anchor="end">Tenor 1 / 2</text>
+    <text class="lbl" x="${W - 6}" y="${y0b + 26}" text-anchor="end">Bass 1 / 2</text>
+    ${chordSvg('g8', grp('g8'), x, y0a)}${chordSvg('f', grp('f'), x, y0b)}
+  </svg>`;
 }
 
 /* ---------- UI-Helfer ---------- */
@@ -198,6 +367,14 @@ function toast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg; t.classList.add('show');
   clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2500);
+}
+function snack(msg, label, action, ms = 10000) {           // Meldung mit Knopf, z.B. „Rückgängig“
+  const el = document.getElementById('snack'), b = document.getElementById('snackBtn');
+  document.getElementById('snackMsg').textContent = msg;
+  b.textContent = label;
+  b.onclick = () => { el.classList.remove('show'); clearTimeout(snack.h); action(); };
+  el.classList.add('show');
+  clearTimeout(snack.h); snack.h = setTimeout(() => el.classList.remove('show'), ms);
 }
 function ask(msg, buttons) {           // buttons: [{label, value, cls}]
   return new Promise(res => {
@@ -220,22 +397,52 @@ function setHeader(title, back) {
 }
 
 /* ---------- Navigation (unterstützt Android-Zurück-Taste) ---------- */
+let view = { name: 'list' };
+let guard = null;                      // gesetzt, solange im Editor ungespeicherte Änderungen möglich sind
 function go(v, replace) { history[replace ? 'replaceState' : 'pushState'](v, ''); render(v); }
-window.addEventListener('popstate', e => render(e.state || { name: 'list' }));
+window.addEventListener('popstate', async e => {
+  const next = e.state || { name: 'list' };
+  if (guard && guard.dirty()) {        // Zurück-Taste im Editor: nicht stillschweigend verwerfen
+    history.pushState(view, '');
+    const g = guard;
+    const a = await ask('Du hast Änderungen gemacht. Speichern?', [
+      { label: 'Speichern', value: 'save', cls: 'primary' },
+      { label: 'Verwerfen', value: 'drop', cls: 'danger' },
+      { label: 'Weiter bearbeiten', value: null }]);
+    if (a === 'save') g.save();
+    else if (a === 'drop') { g.discard(); history.back(); }
+    return;
+  }
+  render(next);
+});
 document.getElementById('back').onclick = () => history.back();
-document.getElementById('btnSettings').onclick = () => go({ name: 'settings' });
-function render(v) {
+document.getElementById('btnSettings').onclick = () => { if (view.name !== 'settings') go({ name: 'settings' }); };
+function render(v, keepScroll) {
   stopAll();
-  window.scrollTo(0, 0);
+  guard = null;
+  view = v;
+  if (!keepScroll) window.scrollTo(0, 0);
   ({ list: renderList, song: renderSong, edit: renderEdit, settings: renderSettings }[v.name] || renderList)(v);
 }
+/* Änderungen aus einem anderen Fenster der App übernehmen */
+function syncFromStorage() {
+  if (localStorage.getItem(SKEY) === lastRaw) return;
+  songs = loadSongs();
+  meta = Object.assign({ modified: 0, exported: 0 }, load(MKEY, {}));
+  if (view.name !== 'edit') render(view, true);
+}
+window.addEventListener('storage', e => { if (e.key === SKEY) syncFromStorage(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncFromStorage(); });
 
 /* ---------- Ansicht: Liederliste ---------- */
 let query = '';
 function renderList() {
   setHeader('Chor anstimmen', false);
+  const needBackup = songs.length && meta.modified > meta.exported && Date.now() - meta.exported > 7 * 864e5;
   app.innerHTML = `
     <input id="search" type="search" placeholder="Lied suchen …" value="${esc(query)}">
+    ${needBackup ? `<div class="banner"><span>Seit der letzten Sicherung hat sich etwas geändert.</span>
+      <button id="bk">Sichern</button></div>` : ''}
     <ul class="list" id="songList"></ul>
     <button class="primary big" id="add">+ Neues Lied</button>
     <div class="bar"><button id="exp">⇪ Exportieren</button><button id="imp">⇩ Importieren</button></div>`;
@@ -243,9 +450,10 @@ function renderList() {
     const q = query.toLowerCase();
     const list = sorted().filter(s => s.name.toLowerCase().includes(q));
     $('#songList').innerHTML = list.map(s => `
-      <li data-id="${s.id}"><span class="nm">${esc(s.name)}</span>
-      <span class="pv">${REG.map(r => s.notes[r.k] != null ? helm(s.notes[r.k]) : '–').join(' · ')}</span></li>`).join('')
-      || `<li class="empty">${songs.length ? 'Kein Lied gefunden.' : 'Noch keine Lieder. Tippe auf „+ Neues Lied“.'}</li>`;
+      <li data-id="${esc(s.id)}"><span class="nm">${esc(s.name)}</span>
+      <span class="pv">${REG.map(r => { const n = noteOf(s, r.k); return n ? esc(helm(n.m, n.sp)) : '–'; }).join(' · ')}</span></li>`).join('')
+      || `<li class="empty">${songs.length ? 'Kein Lied gefunden.'
+        : 'Noch keine Lieder. Tippe auf „+ Neues Lied“.<br><br>Lieder verschwunden? Mit „Importieren“ kannst du eine exportierte Sicherung wieder laden.'}</li>`;
   };
   fill();
   $('#search').oninput = e => { query = e.target.value; fill(); };
@@ -253,6 +461,7 @@ function renderList() {
   $('#add').onclick = () => go({ name: 'edit', id: null });
   $('#exp').onclick = exportSongs;
   $('#imp').onclick = () => document.getElementById('fileIn').click();
+  if (needBackup) $('#bk').onclick = exportSongs;
 }
 
 /* ---------- Ansicht: Lied (Töne abspielen) ---------- */
@@ -263,84 +472,191 @@ function renderSong(v) {
   app.innerHTML = `
     <h2>${esc(s.name)}</h2>
     ${s.comment ? `<p class="cmt">${esc(s.comment)}</p>` : ''}
+    <div class="paper">${systemSvg(s)}</div>
     <div class="tones">${REG.map(r => {
-      const m = s.notes[r.k];
-      return `<button class="tone" data-k="${r.k}" ${m == null ? 'disabled' : ''}>
+      const n = noteOf(s, r.k);
+      return `<button class="tone" data-k="${r.k}" ${n ? '' : 'disabled'}>
         <span class="reg">${r.n}</span>
-        <span class="nt">${m == null ? '–' : esc(helm(m))}</span>
-        <span class="sci">${m == null ? 'kein Ton' : sciDe(m) + ' · ' + sciEn(m)}</span></button>`;
+        <span class="nt">${n ? esc(helm(n.m, n.sp)) : '–'}</span>
+        <span class="sci">${n ? sciDe(n.m, n.sp) + ' · ' + sciEn(n.m, n.sp) : 'kein Ton'}</span></button>`;
     }).join('')}</div>
     <button class="primary big" id="all">♫ Alle zusammen</button>
     <div class="bar"><button id="arp">Nacheinander ↑</button><button id="stop">■ Stopp</button></div>
-    <div class="bar"><button id="edit">✎ Bearbeiten</button><button class="danger" id="del">Löschen</button></div>`;
-  const btn = k => $(`.tone[data-k="${k}"]`);
+    <div class="bar"><button id="edit">✎ Bearbeiten</button></div>`;
+  const els = k => [$(`.tone[data-k="${k}"]`), $(`g[data-n="${k}"]`)];
   const present = REG.filter(r => s.notes[r.k] != null);
   app.querySelectorAll('.tone').forEach(b => b.onclick = () => {
     const m = s.notes[b.dataset.k]; if (m == null) return;
-    playNote(m); flash(b);
+    playNote(m); flash(els(b.dataset.k));
   });
   $('#all').onclick = () => {
     stopAll();
-    present.forEach(r => { playNote(s.notes[r.k], 0, 0.6); flash(btn(r.k)); });
+    present.forEach(r => { playNote(s.notes[r.k], 0, 0.6); flash(els(r.k)); });
   };
   $('#arp').onclick = () => {
     stopAll();
     [...present].sort((a, b) => s.notes[a.k] - s.notes[b.k]).forEach((r, i) => {
-      playNote(s.notes[r.k], i * settings.gap, 0.8); flash(btn(r.k), i * settings.gap);
+      playNote(s.notes[r.k], i * settings.gap, 0.8); flash(els(r.k), i * settings.gap);
     });
   };
   $('#stop').onclick = stopAll;
   $('#edit').onclick = () => go({ name: 'edit', id: s.id });
-  $('#del').onclick = async () => {
-    const ok = await ask(`Lied <b>${esc(s.name)}</b> wirklich löschen?`,
-      [{ label: 'Löschen', value: true, cls: 'danger' }, { label: 'Abbrechen', value: false }]);
-    if (!ok) return;
-    songs = songs.filter(x => x.id !== s.id); saveSongs();
-    toast('Gelöscht'); history.back();
-  };
 }
 
 /* ---------- Ansicht: Lied bearbeiten / neu ---------- */
-function noteOptions(sel) {
-  let o = `<option value="" ${sel == null ? 'selected' : ''}>– kein Ton –</option>`;
-  for (let m = MAX; m >= MIN; m--)
-    o += `<option value="${m}" ${m === sel ? 'selected' : ''}>${esc(helm(m))}   (${sciDe(m)} / ${sciEn(m)})</option>`;
-  return o;
-}
 function renderEdit(v) {
-  const s = v.id ? byId(v.id) : null;
-  if (v.id && !s) return go({ name: 'list' }, true);
-  const notes = s ? s.notes : DEFAULT_NOTES;
+  let s = v.id ? byId(v.id) : null;
+  const draft = v.draft ? load(DKEY, null) : null;
+  if (v.id && !s && !draft) return go({ name: 'list' }, true);
+  if (draft && v.id && !s) v = { ...v, id: null };          // Lied wurde inzwischen gelöscht → als neues Lied
+  const orig = s ? { name: s.name, comment: s.comment || '', notes: { ...s.notes }, spell: { ...(s.spell || {}) } }
+                 : { name: '', comment: '', notes: { ...DEFAULT_NOTES }, spell: {} };
+  const cur = draft ? { name: draft.name, comment: draft.comment, notes: { ...draft.notes }, spell: { ...draft.spell } }
+                    : JSON.parse(JSON.stringify(orig));
+  const snap = d => JSON.stringify([d.name.trim(), d.comment.trim(), REG.map(r => [d.notes[r.k] ?? null, d.notes[r.k] != null && isBlack(pcOf(d.notes[r.k])) ? isFlat(d.notes[r.k], d.spell[r.k]) : null])]);
+  const origSnap = snap(orig);
+  let sel = draft && draft.sel || 't1';
   setHeader(s ? 'Lied bearbeiten' : 'Neues Lied', true);
   app.innerHTML = `
     <div class="field"><label for="nm">Liedname</label>
-      <input id="nm" type="text" value="${esc(s ? s.name : '')}" placeholder="z.B. Der Mond ist aufgegangen"></div>
-    ${REG.map(r => `
-      <div class="field"><label>${r.n}</label>
-        <div class="row"><select data-k="${r.k}">${noteOptions(notes[r.k])}</select>
-        <button data-play="${r.k}" aria-label="Probehören">▶</button></div></div>`).join('')}
+      <input id="nm" type="text" value="${esc(cur.name)}" placeholder="z.B. Der Mond ist aufgegangen"></div>
+    <div class="field"><span class="lbl">Anstimmtöne – Stimme wählen, dann Note auf den Linien setzen</span>
+      <div class="chips" id="chips"></div>
+      <div class="paper" id="staffBox"></div>
+      <p class="tip">Auf die Linien tippen oder mit dem Finger hinauf/hinunter ziehen. Feinkorrektur mit ▲ ▼.</p>
+      <div class="cur"><span class="cn" id="curName"></span>
+        <button id="pl" aria-label="Ton anhören">▶</button><button id="chord" aria-label="Alle Töne zusammen">♫</button></div>
+      <div class="ctl">
+        <button id="dn" aria-label="Eine Stufe tiefer">▼</button><button id="up" aria-label="Eine Stufe höher">▲</button>
+        <button id="fl" data-acc="-1" aria-label="b (erniedrigt)">♭</button><button id="na" data-acc="0" aria-label="ohne Vorzeichen">♮</button>
+        <button id="sh" data-acc="1" aria-label="Kreuz (erhöht)">♯</button><button id="no" class="sm" aria-label="Kein Ton für diese Stimme">kein<br>Ton</button>
+      </div></div>
     <div class="field"><label for="cmt">Bemerkung (optional, z.B. Tonart)</label>
-      <textarea id="cmt">${esc(s ? s.comment || '' : '')}</textarea></div>
-    <div class="bar"><button id="cancel">Abbrechen</button><button class="primary" id="save">Speichern</button></div>`;
-  const val = k => { const x = $(`select[data-k="${k}"]`).value; return x === '' ? null : +x; };
-  app.querySelectorAll('[data-play]').forEach(b => b.onclick = () => { const m = val(b.dataset.play); if (m != null) playNote(m); });
-  app.querySelectorAll('select').forEach(sel => sel.onchange = () => { const m = val(sel.dataset.k); if (m != null) { stopAll(); playNote(m); } });
-  $('#cancel').onclick = () => history.back();
-  $('#save').onclick = () => {
-    const name = $('#nm').value.trim();
-    if (!name) { toast('Bitte einen Liednamen eingeben'); $('#nm').focus(); return; }
-    const dup = songs.find(x => x.name.toLowerCase() === name.toLowerCase() && (!s || x.id !== s.id));
-    if (dup) { toast('Ein Lied mit diesem Namen existiert bereits'); return; }
-    const data = { name, comment: $('#cmt').value.trim(), notes: Object.fromEntries(REG.map(r => [r.k, val(r.k)])) };
-    if (s) { Object.assign(s, data); saveSongs(); toast('Gespeichert'); history.back(); }
-    else { const n = { id: uid(), ...data }; songs.push(n); saveSongs(); toast('Gespeichert'); go({ name: 'song', id: n.id }, true); }
+      <textarea id="cmt">${esc(cur.comment)}</textarea></div>
+    <div class="bar"><button id="cancel">Abbrechen</button><button class="primary" id="save">Speichern</button></div>
+    ${s ? `<div class="delzone"><button id="del">Lied löschen …</button></div>` : ''}`;
+  const reg = () => REG.find(r => r.k === sel);
+  const nameHtml = n => n ? `${esc(helm(n.m, n.sp))}<small>${sciDe(n.m, n.sp)} · ${sciEn(n.m, n.sp)}</small>` : '<small>kein Ton</small>';
+  const curNote = () => cur.notes[sel] == null ? null : { m: cur.notes[sel], sp: cur.spell[sel] };
+  const dirty = () => { cur.name = $('#nm').value; cur.comment = $('#cmt').value; return snap(cur) !== origSnap; };
+  function keepDraft() {
+    if (dirty()) localStorage.setItem(DKEY, JSON.stringify({ id: s ? s.id : null, ...cur, sel }));
+    else localStorage.removeItem(DKEY);
+  }
+  function setNote(m, sp, play = true) {
+    if (m != null && (m < MIN || m > MAX)) return;
+    cur.notes[sel] = m;
+    if (m != null && sp && isBlack(pcOf(m))) cur.spell[sel] = sp; else delete cur.spell[sel];
+    draw(); keepDraft();
+    if (play && m != null) { stopAll(); playNote(m); }
+  }
+  function draw() {
+    $('#chips').innerHTML = REG.map(r => {
+      const n = cur.notes[r.k] == null ? null : { m: cur.notes[r.k], sp: cur.spell[r.k] };
+      return `<button class="chip ${r.k === sel ? 'sel' : ''}" data-k="${r.k}"><small>${r.n}</small><b>${n ? esc(helm(n.m, n.sp)) : '–'}</b></button>`;
+    }).join('');
+    const n = curNote();
+    $('#staffBox').innerHTML = editorStaffSvg(reg().clef, n);
+    $('#curName').innerHTML = nameHtml(n);
+    const sp = n ? spelled(n.m, n.sp) : null;
+    ['dn', 'up', 'pl'].forEach(id => $('#' + id).disabled = !n);
+    app.querySelectorAll('[data-acc]').forEach(b => {
+      const acc = +b.dataset.acc;
+      // Eis/His/Ces/Fes gibt es hier nicht: auf E und H kein ♯, auf C und F kein ♭
+      b.disabled = !n || (acc === 1 && (sp.step === 2 || sp.step === 6)) || (acc === -1 && (sp.step === 0 || sp.step === 3));
+      b.classList.toggle('on', !!n && sp.acc === acc);
+    });
+    $('#no').classList.toggle('on', !n);
+    bindStaff();
+  }
+  function bindStaff() {
+    const svg = $('#staff'); let down = false, lastPos = null;
+    const posAt = e => {
+      const r = svg.getBoundingClientRect();
+      return Math.max(ED.posMin, Math.min(ED.posMax, Math.round((ED.y0 - (e.clientY - r.top) * ED.H / r.height) / HS)));
+    };
+    const preview = p => {                                 // Stammton auf dieser Linie / in diesem Zwischenraum
+      if (p === lastPos) return;
+      const m = fromDiat(CLEFS[reg().clef].bottom + p, 0);
+      if (m < MIN || m > MAX) return;
+      lastPos = p;
+      cur.notes[sel] = m; delete cur.spell[sel];
+      $('#nl').innerHTML = noteLayer(reg().clef, { m });
+      $('#curName').innerHTML = nameHtml({ m });
+    };
+    svg.onpointerdown = e => {
+      down = true; lastPos = null;
+      try { svg.setPointerCapture(e.pointerId); } catch {}
+      preview(posAt(e));
+    };
+    svg.onpointermove = e => { if (down) preview(posAt(e)); };
+    svg.onpointerup = svg.onpointercancel = e => {
+      if (!down) return; down = false;
+      draw(); keepDraft();
+      if (e.type === 'pointerup' && cur.notes[sel] != null) { stopAll(); playNote(cur.notes[sel]); }
+    };
+  }
+  $('#chips').onclick = e => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    sel = b.dataset.k; draw();
+    const n = curNote(); if (n) { stopAll(); playNote(n.m); }
   };
-  if (!s) $('#nm').focus();
+  const step = dir => { const n = curNote(); if (!n) return; setNote(fromDiat(diat(spelled(n.m, n.sp)) + dir, 0)); };
+  $('#dn').onclick = () => step(-1);
+  $('#up').onclick = () => step(1);
+  app.querySelectorAll('[data-acc]').forEach(b => b.onclick = () => {
+    const n = curNote(); if (!n) return;
+    const acc = +b.dataset.acc, m = fromDiat(diat(spelled(n.m, n.sp)), acc);
+    setNote(m, acc > 0 ? '#' : acc < 0 ? 'b' : undefined);
+  });
+  $('#no').onclick = () => setNote(null);
+  $('#pl').onclick = () => { const n = curNote(); if (n) { stopAll(); playNote(n.m); } };
+  $('#chord').onclick = () => { stopAll(); REG.forEach(r => cur.notes[r.k] != null && playNote(cur.notes[r.k], 0, 0.6)); };
+  $('#nm').oninput = $('#cmt').oninput = keepDraft;
+
+  function save() {
+    const name = $('#nm').value.trim();
+    if (!name) { toast('Bitte einen Liednamen eingeben'); $('#nm').focus(); return false; }
+    songs = loadSongs();
+    const dup = songs.find(x => x.name.toLowerCase() === name.toLowerCase() && (!s || x.id !== s.id));
+    if (dup) { toast('Ein Lied mit diesem Namen existiert bereits'); return false; }
+    const data = {
+      name, comment: $('#cmt').value.trim(),
+      notes: Object.fromEntries(REG.map(r => [r.k, cur.notes[r.k] ?? null])),
+      spell: Object.fromEntries(REG.filter(r => cur.spell[r.k] && cur.notes[r.k] != null).map(r => [r.k, cur.spell[r.k]])),
+    };
+    const id = s ? s.id : uid();
+    mutate(() => { const t = byId(id); if (t) Object.assign(t, data); else songs.push({ id, ...data }); });
+    localStorage.removeItem(DKEY);
+    guard = null;
+    toast('Gespeichert');
+    if (s) history.back(); else go({ name: 'song', id }, true);
+    return true;
+  }
+  guard = { dirty, save, discard: () => { localStorage.removeItem(DKEY); guard = null; } };
+  $('#cancel').onclick = () => history.back();
+  $('#save').onclick = save;
+  if (s) $('#del').onclick = async () => {
+    const ok = await ask(`Lied <b>${esc(s.name)}</b> mit allen Anstimmtönen löschen?`,
+      [{ label: 'Nicht löschen', value: false, cls: 'primary' }, { label: 'Ja, löschen', value: true, cls: 'danger' }]);
+    if (!ok) return;
+    const removed = mutate(() => { const i = songs.findIndex(x => x.id === s.id); return i < 0 ? null : songs.splice(i, 1)[0]; });
+    localStorage.removeItem(DKEY);
+    guard = null;
+    history.go(-2);                                       // zurück zur Liste
+    if (removed) snack(`„${removed.name}“ gelöscht`, 'Rückgängig', () => {
+      mutate(() => { if (!byId(removed.id)) songs.push(removed); });
+      render(view, true); toast('Wiederhergestellt');
+    });
+  };
+  draw();
+  if (!s && !draft) $('#nm').focus();
 }
 
 /* ---------- Ansicht: Einstellungen ---------- */
 function renderSettings() {
   setHeader('Einstellungen', true);
+  const fmt = t => t ? new Date(t).toLocaleString('de-CH', { dateStyle: 'medium', timeStyle: 'short' }) : 'noch nie';
   app.innerHTML = `
     <div class="field"><label for="a4">Stimmton a' (Hz)</label>
       <div class="row"><input id="a4" type="number" min="415" max="466" step="1" value="${settings.a4}">
@@ -350,40 +666,51 @@ function renderSettings() {
     <div class="field"><label for="gap">Abstand bei „Nacheinander“: <b id="gapV">${settings.gap}</b> s</label>
       <input id="gap" type="range" min="0.2" max="2" step="0.1" value="${settings.gap}"></div>
     <div class="bar"><button id="exp">⇪ Exportieren</button><button id="imp">⇩ Importieren</button></div>
-    <p class="hint">${songs.length} Lieder gespeichert. Die Daten liegen lokal auf diesem Gerät.
-      Exportiere sie regelmässig als Sicherung oder um sie auf ein anderes Handy zu übertragen.</p>
+    <p class="hint">${songs.length} Lieder gespeichert. Letzte Sicherung: ${fmt(meta.exported)}.<br>
+      <span id="pers">Speicherstatus wird geprüft …</span></p>
+    <p class="hint">Die Daten liegen nur auf diesem Gerät und nur in diesem Browser. Öffne die App immer gleich
+      (z.B. über das Symbol auf dem Startbildschirm) und exportiere regelmässig eine Sicherung.</p>
     <p class="hint">Format der Config-Datei (JSON): Töne als deutsche Notennamen mit Oktavzahl,
-      z.B. <code>"Fis3"</code>, <code>"B2"</code> (=B♭), <code>"H2"</code>, <code>"Es3"</code>; c' = <code>C4</code>.</p>`;
+      z.B. <code>"Fis3"</code>, <code>"Gis3"</code>, <code>"B2"</code> (=B♭), <code>"H2"</code>, <code>"Es3"</code>; c' = <code>C4</code>.</p>`;
   $('#a4').onchange = e => { const x = +e.target.value; if (x >= 415 && x <= 466) { settings.a4 = x; saveSettings(); } else e.target.value = settings.a4; };
   $('#testA').onclick = () => playNote(69);
   $('#dur').oninput = e => { settings.dur = +e.target.value; $('#durV').textContent = settings.dur; saveSettings(); };
   $('#gap').oninput = e => { settings.gap = +e.target.value; $('#gapV').textContent = settings.gap; saveSettings(); };
   $('#exp').onclick = exportSongs;
   $('#imp').onclick = () => document.getElementById('fileIn').click();
+  isPersisted().then(p => {
+    const el = $('#pers'); if (!el) return;
+    el.innerHTML = p === true ? '<span class="ok">✓ Daten sind dauerhaft gespeichert.</span>'
+      : p === false ? '<span class="warn">⚠ Der Browser darf die Daten bei Speicherplatzmangel löschen. Installiere die App auf dem Startbildschirm und exportiere regelmässig.</span>'
+      : '';
+  });
 }
 
 /* ---------- Export / Import ---------- */
 async function exportSongs() {
+  songs = loadSongs();
   if (!songs.length) { toast('Keine Lieder zum Exportieren'); return; }
   const data = {
     app: 'chor-anstimmen', version: 1, exportiert: new Date().toISOString(),
     stimmton_a4: settings.a4,
     lieder: sorted().map(s => ({
       name: s.name,
-      ...Object.fromEntries(REG.map(r => [r.x, s.notes[r.k] == null ? null : sciDe(s.notes[r.k])])),
+      ...Object.fromEntries(REG.map(r => { const n = noteOf(s, r.k); return [r.x, n ? sciDe(n.m, n.sp) : null]; })),
       ...(s.comment ? { bemerkung: s.comment } : {}),
     })),
   };
   const fname = `chor-lieder-${new Date().toISOString().slice(0, 10)}.json`;
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const file = new File([blob], fname, { type: 'application/json' });
+  const done = () => { meta.exported = Date.now(); saveMeta(); if (view.name !== 'edit') render(view, true); };
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     const how = await ask('Wie möchtest du die Lieder exportieren?',
       [{ label: 'Teilen (Mail, WhatsApp, Drive …)', value: 'share', cls: 'primary' },
        { label: 'Als Datei herunterladen', value: 'dl' }, { label: 'Abbrechen', value: null }]);
     if (!how) return;
     if (how === 'share') {
-      try { await navigator.share({ files: [file], title: 'Chor-Lieder' }); } catch (e) { if (e.name !== 'AbortError') toast('Teilen fehlgeschlagen'); }
+      try { await navigator.share({ files: [file], title: 'Chor-Lieder' }); done(); }
+      catch (e) { if (e.name !== 'AbortError') toast('Teilen fehlgeschlagen'); }
       return;
     }
   }
@@ -392,6 +719,7 @@ async function exportSongs() {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   toast(`Exportiert: ${fname}`);
+  done();
 }
 
 document.getElementById('fileIn').onchange = async e => {
@@ -399,20 +727,20 @@ document.getElementById('fileIn').onchange = async e => {
   if (!f) return;
   let data;
   try { data = JSON.parse(await f.text()); } catch { return ask('Die Datei ist keine gültige JSON-Datei.', [{ label: 'OK', value: 1 }]); }
-  const list = Array.isArray(data) ? data : data.lieder;
+  const list = Array.isArray(data) ? data : data && data.lieder;
   if (!Array.isArray(list)) return ask('In der Datei wurde keine Liederliste („lieder“) gefunden.', [{ label: 'OK', value: 1 }]);
   const errors = [], imported = [];
   list.forEach((it, i) => {
     const name = it && typeof it.name === 'string' ? it.name.trim() : '';
     if (!name) { errors.push(`Eintrag ${i + 1}: kein Name`); return; }
-    const notes = {};
+    const notes = {}, spell = {};
     for (const r of REG) {
       const raw = it[r.x] !== undefined ? it[r.x] : it[r.k];
-      const m = parseNote(raw);
-      if (m === undefined) { errors.push(`${name}: ${r.n} „${raw}“ unbekannt`); notes[r.k] = null; }
-      else notes[r.k] = m;
+      const n = parseNote(raw);
+      if (n === undefined) { errors.push(`${name}: ${r.n} „${raw}“ unbekannt`); notes[r.k] = null; }
+      else { notes[r.k] = n ? n.m : null; if (n && n.sp) spell[r.k] = n.sp; }
     }
-    imported.push({ name, notes, comment: typeof it.bemerkung === 'string' ? it.bemerkung : '' });
+    imported.push({ name, notes, spell, comment: typeof it.bemerkung === 'string' ? it.bemerkung : '' });
   });
   if (!imported.length) return ask('Keine gültigen Lieder gefunden.<br>' + errors.map(esc).join('<br>'), [{ label: 'OK', value: 1 }]);
   const errHtml = errors.length ? `<p style="color:#f6a">Warnungen:<br>${errors.slice(0, 8).map(esc).join('<br>')}${errors.length > 8 ? '<br>…' : ''}</p>` : '';
@@ -421,24 +749,37 @@ document.getElementById('fileIn').onchange = async e => {
     { label: 'Alle bestehenden Lieder ersetzen', value: 'replace', cls: 'danger' },
     { label: 'Abbrechen', value: null }]);
   if (!mode) return;
-  if (mode === 'replace') songs = [];
-  for (const n of imported) {
-    const ex = songs.find(s => s.name.toLowerCase() === n.name.toLowerCase());
-    if (ex) Object.assign(ex, n); else songs.push({ id: uid(), ...n });
-  }
+  const before = JSON.parse(JSON.stringify(loadSongs()));
+  mutate(() => {
+    if (mode === 'replace') songs.length = 0;
+    for (const n of imported) {
+      const ex = songs.find(s => s.name.toLowerCase() === n.name.toLowerCase());
+      if (ex) Object.assign(ex, n); else songs.push({ id: uid(), ...n });
+    }
+  });
   if (typeof data.stimmton_a4 === 'number' && data.stimmton_a4 >= 415 && data.stimmton_a4 <= 466 && data.stimmton_a4 !== settings.a4) {
     const take = await ask(`Die Datei verwendet a' = ${data.stimmton_a4} Hz (aktuell ${settings.a4} Hz). Übernehmen?`,
       [{ label: 'Übernehmen', value: true, cls: 'primary' }, { label: 'Nein', value: false }]);
     if (take) { settings.a4 = data.stimmton_a4; saveSettings(); }
   }
-  saveSongs();
-  toast(`${imported.length} Lieder importiert`);
   go({ name: 'list' }, true);
+  snack(`${imported.length} Lieder importiert`, 'Rückgängig', () => {
+    songs = before; saveSongs(); render(view, true); toast('Import rückgängig gemacht');
+  });
 };
 
 /* ---------- Start ---------- */
 history.replaceState({ name: 'list' }, '');
 render({ name: 'list' });
+requestPersist();
+(async () => {                                             // nicht gespeicherte Eingaben nach Absturz/Schliessen anbieten
+  const d = load(DKEY, null);
+  if (!d || !d.notes) return localStorage.removeItem(DKEY);
+  const a = await ask(`Es gibt nicht gespeicherte Änderungen${d.name ? ` am Lied <b>${esc(d.name)}</b>` : ''}. Weiter bearbeiten?`,
+    [{ label: 'Weiter bearbeiten', value: true, cls: 'primary' }, { label: 'Verwerfen', value: false }]);
+  if (a) { if (d.id && byId(d.id)) history.pushState({ name: 'song', id: d.id }, ''); go({ name: 'edit', id: d.id, draft: true }); }
+  else localStorage.removeItem(DKEY);
+})();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
   navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
