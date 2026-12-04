@@ -7,6 +7,8 @@ lässt sich auf dem Startbildschirm installieren und funktioniert danach offline
 - Lieder mit Starttönen für Tenor 1, Tenor 2, Bass 1 und Bass 2 anlegen, bearbeiten und löschen
 - Töne direkt auf Notenlinien eingeben (Tenöre im oktavierten Violinschlüssel, Bässe im Bassschlüssel):
   tippen oder ziehen, Feinkorrektur mit ▲ ▼, Vorzeichen ♭ ♮ ♯ (Gis und As werden unterschieden)
+- Lieder werden auf Wunsch bei jeder Änderung automatisch in eine Datei auf dem Gerät geschrieben
+  (⚙ → „Datei einrichten“, Format wie der Export); geht die App-Kopie verloren, wird sie aus der Datei wiederhergestellt
 - Liedansicht zeigt alle vier Töne als Akkord in Notenschrift
 - Schutz vor Datenverlust: Rückfrage bei ungespeicherten Änderungen (auch bei der Zurück-Taste),
   Entwurf wird nach einem Absturz wieder angeboten, Löschen nur im Bearbeiten-Fenster mit Rückfrage

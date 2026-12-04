@@ -204,6 +204,7 @@ function saveSongs() {
     lastRaw = JSON.stringify(songs);
     localStorage.setItem(SKEY, lastRaw);
     meta.modified = Date.now(); saveMeta();
+    fileQueue();
   } catch (e) { ask('Speichern fehlgeschlagen: ' + esc(e.message || e), [{ label: 'OK', value: 1 }]); }
   requestPersist();
 }
@@ -438,10 +439,12 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) sync
 let query = '';
 function renderList() {
   setHeader('Chor anstimmen', false);
-  const needBackup = songs.length && meta.modified > meta.exported && Date.now() - meta.exported > 7 * 864e5;
+  const fileOk = fileSt.h && fileSt.perm === 'granted' && !fileSt.err;
+  const needBackup = !fileOk && songs.length && meta.modified > meta.exported && Date.now() - meta.exported > 7 * 864e5;
+  const fb = fileBanner();
   app.innerHTML = `
     <input id="search" type="search" placeholder="Lied suchen …" value="${esc(query)}">
-    ${needBackup ? `<div class="banner"><span>Seit der letzten Sicherung hat sich etwas geändert.</span>
+    ${fb}${needBackup && !fb ? `<div class="banner"><span>Seit der letzten Sicherung hat sich etwas geändert.</span>
       <button id="bk">Sichern</button></div>` : ''}
     <ul class="list" id="songList"></ul>
     <button class="primary big" id="add">+ Neues Lied</button>
@@ -461,7 +464,8 @@ function renderList() {
   $('#add').onclick = () => go({ name: 'edit', id: null });
   $('#exp').onclick = exportSongs;
   $('#imp').onclick = () => document.getElementById('fileIn').click();
-  if (needBackup) $('#bk').onclick = exportSongs;
+  if (needBackup && !fb) $('#bk').onclick = exportSongs;
+  bindFileBanner();
 }
 
 /* ---------- Ansicht: Lied (Töne abspielen) ---------- */
@@ -665,15 +669,27 @@ function renderSettings() {
       <input id="dur" type="range" min="1" max="10" step="0.5" value="${settings.dur}"></div>
     <div class="field"><label for="gap">Abstand bei „Nacheinander“: <b id="gapV">${settings.gap}</b> s</label>
       <input id="gap" type="range" min="0.2" max="2" step="0.1" value="${settings.gap}"></div>
+    <div class="field"><span class="lbl">Lieder-Datei auf dem Natel</span>
+      ${!FS_OK ? '<p class="hint" style="margin-top:0">Dieser Browser kann keine Dateien direkt speichern (bitte Chrome verwenden).</p>'
+        : fileSt.h ? `<p class="hint" style="margin-top:0">${fileSt.perm !== 'granted' ? '<span class="warn">⏸ pausiert – Zugriff erlauben</span>'
+            : fileSt.err ? `<span class="warn">⚠ ${esc(fileSt.err)}</span>` : '<span class="ok">✓ wird automatisch gespeichert</span>'}
+            in <b>${esc(fileSt.h.name)}</b>${fileSt.saved ? ', zuletzt ' + fmt(fileSt.saved) : ''}</p>
+          <div class="bar">${fileSt.perm !== 'granted' ? '<button id="fsAllow" class="primary">Zugriff erlauben</button>' : ''}
+            <button id="fsSetup">Andere Datei</button><button id="fsOff">Beenden</button></div>`
+        : `<p class="hint" style="margin-top:0">Noch nicht eingerichtet. Die Lieder werden dann bei jeder Änderung in eine Datei geschrieben,
+            z.B. im Ordner Dokumente. Gehen die Lieder in der App verloren, holst du sie mit „Importieren“ aus dieser Datei zurück.</p>
+          <div class="bar"><button id="fsSetup" class="primary">Datei einrichten</button></div>`}</div>
     <div class="bar"><button id="exp">⇪ Exportieren</button><button id="imp">⇩ Importieren</button></div>
     <p class="hint">${songs.length} Lieder gespeichert. Letzte Sicherung: ${fmt(meta.exported)}.<br>
       <span id="pers">Speicherstatus wird geprüft …</span><br><span id="offl"></span></p>
-    <p class="hint">Die Daten liegen nur auf diesem Gerät und nur in diesem Browser. Öffne die App immer gleich
-      (z.B. über das Symbol auf dem Startbildschirm) und exportiere regelmässig eine Sicherung.</p>
+    <p class="hint">Die App arbeitet mit einer Kopie im Browser, damit sie ohne Internet startet. Mit der Lieder-Datei liegt
+      zusätzlich immer eine aktuelle Datei auf dem Natel. Achtung: Wird das App-Symbol entfernt, löscht Android die Kopie im
+      Browser – die Lieder-Datei bleibt aber erhalten und lässt sich mit „Importieren“ wieder laden.</p>
     <p class="hint">Format der Config-Datei (JSON): Töne als deutsche Notennamen mit Oktavzahl,
       z.B. <code>"Fis3"</code>, <code>"Gis3"</code>, <code>"B2"</code> (=B♭), <code>"H2"</code>, <code>"Es3"</code>; c' = <code>C4</code>.</p>`;
   $('#a4').onchange = e => { const x = +e.target.value; if (x >= 415 && x <= 466) { settings.a4 = x; saveSettings(); } else e.target.value = settings.a4; };
   $('#testA').onclick = () => playNote(69);
+  bindFileBanner(); if ($('#fsOff')) $('#fsOff').onclick = fileDisconnect;
   $('#dur').oninput = e => { settings.dur = +e.target.value; $('#durV').textContent = settings.dur; saveSettings(); };
   $('#gap').oninput = e => { settings.gap = +e.target.value; $('#gapV').textContent = settings.gap; saveSettings(); };
   $('#exp').onclick = exportSongs;
@@ -694,11 +710,10 @@ function renderSettings() {
 }
 
 /* ---------- Export / Import ---------- */
-async function exportSongs() {
-  songs = loadSongs();
-  if (!songs.length) { toast('Keine Lieder zum Exportieren'); return; }
-  const data = {
+function buildData() {
+  return {
     app: 'chor-anstimmen', version: 1, exportiert: new Date().toISOString(),
+    geaendert: new Date(meta.modified || Date.now()).toISOString(),
     stimmton_a4: settings.a4,
     lieder: sorted().map(s => ({
       name: s.name,
@@ -706,6 +721,11 @@ async function exportSongs() {
       ...(s.comment ? { bemerkung: s.comment } : {}),
     })),
   };
+}
+async function exportSongs() {
+  songs = loadSongs();
+  if (!songs.length) { toast('Keine Lieder zum Exportieren'); return; }
+  const data = buildData();
   const fname = `chor-lieder-${new Date().toISOString().slice(0, 10)}.json`;
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const file = new File([blob], fname, { type: 'application/json' });
@@ -729,13 +749,7 @@ async function exportSongs() {
   done();
 }
 
-document.getElementById('fileIn').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = '';
-  if (!f) return;
-  let data;
-  try { data = JSON.parse(await f.text()); } catch { return ask('Die Datei ist keine gültige JSON-Datei.', [{ label: 'OK', value: 1 }]); }
-  const list = Array.isArray(data) ? data : data && data.lieder;
-  if (!Array.isArray(list)) return ask('In der Datei wurde keine Liederliste („lieder“) gefunden.', [{ label: 'OK', value: 1 }]);
+function parseLieder(list) {
   const errors = [], imported = [];
   list.forEach((it, i) => {
     const name = it && typeof it.name === 'string' ? it.name.trim() : '';
@@ -749,6 +763,17 @@ document.getElementById('fileIn').onchange = async e => {
     }
     imported.push({ name, notes, spell, comment: typeof it.bemerkung === 'string' ? it.bemerkung : '' });
   });
+  return { imported, errors };
+}
+
+document.getElementById('fileIn').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  let data;
+  try { data = JSON.parse(await f.text()); } catch { return ask('Die Datei ist keine gültige JSON-Datei.', [{ label: 'OK', value: 1 }]); }
+  const list = Array.isArray(data) ? data : data && data.lieder;
+  if (!Array.isArray(list)) return ask('In der Datei wurde keine Liederliste („lieder“) gefunden.', [{ label: 'OK', value: 1 }]);
+  const { imported, errors } = parseLieder(list);
   if (!imported.length) return ask('Keine gültigen Lieder gefunden.<br>' + errors.map(esc).join('<br>'), [{ label: 'OK', value: 1 }]);
   const errHtml = errors.length ? `<p style="color:#f6a">Warnungen:<br>${errors.slice(0, 8).map(esc).join('<br>')}${errors.length > 8 ? '<br>…' : ''}</p>` : '';
   const mode = await ask(`<b>${imported.length}</b> Lieder in der Datei gefunden.${errHtml}`, [
@@ -775,10 +800,120 @@ document.getElementById('fileIn').onchange = async e => {
   });
 };
 
+/* ---------- Lieder-Datei auf dem Gerät ----------
+   Die Lieder werden bei jeder Änderung automatisch in eine JSON-Datei geschrieben (gleiches Format wie der Export).
+   Der Browser-Speicher bleibt die Arbeitskopie, damit die App offline und ohne Rückfrage startet. */
+const FS_OK = 'showSaveFilePicker' in window;
+const fileSt = { h: null, perm: 'none', err: '', saved: 0 };   // perm: none | prompt | granted
+const idb = (() => {
+  let p;
+  const db = () => p || (p = new Promise((res, rej) => {
+    const r = indexedDB.open('chor-anstimmen', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+  const tx = async (mode, fn) => { const d = await db(); return new Promise((res, rej) => {
+    const t = d.transaction('kv', mode), r = fn(t.objectStore('kv'));
+    t.oncomplete = () => res(r.result); t.onerror = () => rej(t.error); }); };
+  return { get: k => tx('readonly', st => st.get(k)), set: (k, v) => tx('readwrite', st => st.put(v, k)),
+           del: k => tx('readwrite', st => st.delete(k)) };
+})();
+let fileTimer;
+function fileQueue() {
+  if (!fileSt.h || fileSt.perm !== 'granted') return;
+  clearTimeout(fileTimer); fileTimer = setTimeout(fileWrite, 300);
+}
+async function fileWrite() {
+  try {
+    const w = await fileSt.h.createWritable();
+    await w.write(JSON.stringify(buildData(), null, 2)); await w.close();
+    fileSt.saved = Date.now(); fileSt.err = '';
+  } catch (e) {
+    fileSt.err = e.name === 'NotFoundError' ? 'Die Datei wurde gelöscht oder verschoben.' : (e.message || String(e));
+    if (e.name === 'NotAllowedError' || e.name === 'SecurityError') fileSt.perm = 'prompt';
+    if (view.name === 'list' || view.name === 'settings') render(view, true);
+  }
+}
+/* Datei lesen; sind dort neuere Lieder (oder ist die App leer), werden sie übernommen, sonst wird die Datei aktualisiert. */
+async function fileSync() {
+  try {
+    let data = null;
+    const txt = await (await fileSt.h.getFile()).text();
+    if (txt.trim()) data = JSON.parse(txt);
+    const t = data && Date.parse(data.geaendert || data.exportiert) || 0;
+    if (data && Array.isArray(data.lieder) && data.lieder.length && (!loadSongs().length || t > meta.modified)) {
+      const { imported } = parseLieder(data.lieder), old = loadSongs();
+      songs = imported.map(n => ({ id: (old.find(o => o.name.toLowerCase() === n.name.toLowerCase()) || {}).id || uid(), ...n }));
+      lastRaw = JSON.stringify(songs); localStorage.setItem(SKEY, lastRaw);
+      meta.modified = t; saveMeta();
+      fileSt.saved = Date.now(); fileSt.err = '';
+      toast(`${songs.length} Lieder aus der Datei geladen`);
+    } else await fileWrite();
+  } catch (e) { fileSt.err = e.name === 'NotFoundError' ? 'Die Datei wurde gelöscht oder verschoben.' : (e.message || String(e)); }
+  if (view.name !== 'edit') render(view, true);
+}
+async function fileInit() {
+  if (!FS_OK) return;
+  // Schutz: Falls das Laden der gespeicherten Datei-Verknüpfung den Browser zum Absturz bringt,
+  // wird sie beim nächsten Start verworfen statt die App erneut abstürzen zu lassen.
+  const GUARD = 'chor-anstimmen.fsload';
+  if (localStorage.getItem(GUARD)) {
+    localStorage.removeItem(GUARD);
+    try { await idb.del('file'); } catch {}
+    fileSt.err = ''; render(view, true);
+    toast('Lieder-Datei bitte neu einrichten');
+    return;
+  }
+  localStorage.setItem(GUARD, '1');
+  try { fileSt.h = await idb.get('file') || null; } catch {}
+  localStorage.removeItem(GUARD);
+  if (!fileSt.h) return;
+  try { fileSt.perm = await fileSt.h.queryPermission({ mode: 'readwrite' }); } catch { fileSt.perm = 'prompt'; }
+  if (fileSt.perm === 'granted') await fileSync(); else render(view, true);
+}
+async function fileAllow() {                                // braucht einen Fingertipp (Browser-Regel)
+  try { fileSt.perm = await fileSt.h.requestPermission({ mode: 'readwrite' }); } catch { fileSt.perm = 'prompt'; }
+  if (fileSt.perm === 'granted') await fileSync(); else render(view, true);
+}
+async function fileSetup() {
+  if (!FS_OK) return ask('Dieser Browser kann keine Dateien direkt speichern. Bitte die App in Chrome öffnen.', [{ label: 'OK', value: 1 }]);
+  let h;
+  try {
+    h = await showSaveFilePicker({ suggestedName: 'chor-lieder.json',
+      types: [{ description: 'Chor-Lieder (JSON)', accept: { 'application/json': ['.json'] } }] });
+  } catch (e) { if (e.name !== 'AbortError') toast('Datei konnte nicht angelegt werden'); return; }
+  fileSt.h = h; fileSt.perm = 'granted';
+  try { await idb.set('file', h); } catch {}
+  await fileWrite();
+  if (!fileSt.err) toast(`Lieder werden jetzt in „${h.name}“ gespeichert`);
+  render(view, true);
+}
+async function fileDisconnect() {
+  const ok = await ask('Automatisches Speichern in die Datei beenden? Die Datei selbst bleibt erhalten.',
+    [{ label: 'Beenden', value: true, cls: 'danger' }, { label: 'Abbrechen', value: false }]);
+  if (!ok) return;
+  fileSt.h = null; fileSt.perm = 'none'; fileSt.err = '';
+  try { await idb.del('file'); } catch {}
+  render(view, true);
+}
+function fileBanner() {
+  if (!FS_OK) return '';
+  if (!fileSt.h) return `<div class="banner"><span>Lieder automatisch in einer Datei auf dem Natel speichern?</span><button id="fsSetup">Einrichten</button></div>`;
+  if (fileSt.perm !== 'granted') return `<div class="banner"><span>Speichern in „${esc(fileSt.h.name)}“ ist pausiert. Zugriff erlauben?</span><button id="fsAllow">Erlauben</button></div>`;
+  if (fileSt.err) return `<div class="banner"><span>Lieder-Datei: ${esc(fileSt.err)}</span><button id="fsSetup">Neu einrichten</button></div>`;
+  return '';
+}
+function bindFileBanner() {
+  const a = $('#fsSetup'), b = $('#fsAllow');
+  if (a) a.onclick = fileSetup;
+  if (b) b.onclick = fileAllow;
+}
+
 /* ---------- Start ---------- */
 history.replaceState({ name: 'list' }, '');
 render({ name: 'list' });
 requestPersist();
+fileInit();
 (async () => {                                             // nicht gespeicherte Eingaben nach Absturz/Schliessen anbieten
   const d = load(DKEY, null);
   if (!d || !d.notes) return localStorage.removeItem(DKEY);

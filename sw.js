@@ -1,5 +1,5 @@
 // Offline-Cache für die App-Dateien: liefert sofort aus dem Cache und aktualisiert im Hintergrund.
-const CACHE = 'chor-anstimmen-v3';
+const CACHE = 'chor-anstimmen-v4';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
