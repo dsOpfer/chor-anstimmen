@@ -6,7 +6,7 @@ on:
   workflow_dispatch: {}
   push:
     branches: [main]
-    paths: ["index.html", "app-android/**"]
+    paths: ["index.html", "app-android/**", ".github/workflows/android.yml"]
 
 permissions:
   contents: write
@@ -58,7 +58,8 @@ jobs:
         if: env.EXPO_TOKEN != ''
         run: |
           if ! grep -q '"projectId"' app.json; then
-            eas init --non-interactive --force --account "$(eas whoami | head -n1)"
+            eas whoami
+            eas init --non-interactive --force
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add app.json
