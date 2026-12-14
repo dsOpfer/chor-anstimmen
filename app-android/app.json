@@ -9,10 +9,23 @@
     "backgroundColor": "#1f3a5f",
     "android": {
       "package": "ch.fipsu4.choranstimmen",
-      "adaptiveIcon": { "foregroundImage": "./assets/icon.png", "backgroundColor": "#1f3a5f" },
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#1f3a5f"
+      },
       "predictiveBackGestureEnabled": false
     },
-    "plugins": ["expo-sharing", "expo-status-bar"],
-    "extra": { "baseUrl": "https://chor-anstimmen.app/", "color": "#1f3a5f" }
+    "plugins": [
+      "expo-sharing",
+      "expo-status-bar"
+    ],
+    "extra": {
+      "baseUrl": "https://chor-anstimmen.app/",
+      "color": "#1f3a5f",
+      "eas": {
+        "projectId": "69e07629-31ac-4875-a015-35a08fb6ebf5"
+      }
+    },
+    "owner": "fipsu4"
   }
 }
