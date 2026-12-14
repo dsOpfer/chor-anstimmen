@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "Chor anstimmen",
+    "slug": "chor-anstimmen",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#1f3a5f",
+    "android": {
+      "package": "ch.fipsu4.choranstimmen",
+      "adaptiveIcon": { "foregroundImage": "./assets/icon.png", "backgroundColor": "#1f3a5f" },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": ["expo-sharing", "expo-status-bar"],
+    "extra": { "baseUrl": "https://chor-anstimmen.app/", "color": "#1f3a5f" }
+  }
+}

@@ -669,7 +669,7 @@ function renderSettings() {
       <input id="dur" type="range" min="1" max="10" step="0.5" value="${settings.dur}"></div>
     <div class="field"><label for="gap">Abstand bei „Nacheinander“: <b id="gapV">${settings.gap}</b> s</label>
       <input id="gap" type="range" min="0.2" max="2" step="0.1" value="${settings.gap}"></div>
-    <div class="field"><span class="lbl">Lieder-Datei auf dem Natel</span>
+    ${IN_APP ? '' : `<div class="field"><span class="lbl">Lieder-Datei auf dem Natel</span>
       ${!FS_OK ? '<p class="hint" style="margin-top:0">Dieser Browser kann keine Dateien direkt speichern (bitte Chrome verwenden).</p>'
         : fileSt.h ? `<p class="hint" style="margin-top:0">${fileSt.perm !== 'granted' ? '<span class="warn">⏸ pausiert – Zugriff erlauben</span>'
             : fileSt.err ? `<span class="warn">⚠ ${esc(fileSt.err)}</span>` : '<span class="ok">✓ wird automatisch gespeichert</span>'}
@@ -678,13 +678,14 @@ function renderSettings() {
             <button id="fsSetup">Andere Datei</button><button id="fsOff">Beenden</button></div>`
         : `<p class="hint" style="margin-top:0">Noch nicht eingerichtet. Die Lieder werden dann bei jeder Änderung in eine Datei geschrieben,
             z.B. im Ordner Dokumente. Gehen die Lieder in der App verloren, holst du sie mit „Importieren“ aus dieser Datei zurück.</p>
-          <div class="bar"><button id="fsSetup" class="primary">Datei einrichten</button></div>`}</div>
+          <div class="bar"><button id="fsSetup" class="primary">Datei einrichten</button></div>`}</div>`}
     <div class="bar"><button id="exp">⇪ Exportieren</button><button id="imp">⇩ Importieren</button></div>
     <p class="hint">${songs.length} Lieder gespeichert. Letzte Sicherung: ${fmt(meta.exported)}.<br>
-      <span id="pers">Speicherstatus wird geprüft …</span><br><span id="offl"></span></p>
-    <p class="hint">Die App arbeitet mit einer Kopie im Browser, damit sie ohne Internet startet. Mit der Lieder-Datei liegt
+      ${IN_APP ? '<span class="ok">✓ In der App gespeichert – bleibt auch beim Löschen der Browserdaten erhalten.</span>'
+        : '<span id="pers">Speicherstatus wird geprüft …</span><br><span id="offl"></span>'}</p>
+    ${IN_APP ? '' : `<p class="hint">Die App arbeitet mit einer Kopie im Browser, damit sie ohne Internet startet. Mit der Lieder-Datei liegt
       zusätzlich immer eine aktuelle Datei auf dem Natel. Achtung: Wird das App-Symbol entfernt, löscht Android die Kopie im
-      Browser – die Lieder-Datei bleibt aber erhalten und lässt sich mit „Importieren“ wieder laden.</p>
+      Browser – die Lieder-Datei bleibt aber erhalten und lässt sich mit „Importieren“ wieder laden.</p>`}
     <p class="hint">Format der Config-Datei (JSON): Töne als deutsche Notennamen mit Oktavzahl,
       z.B. <code>"Fis3"</code>, <code>"Gis3"</code>, <code>"B2"</code> (=B♭), <code>"H2"</code>, <code>"Es3"</code>; c' = <code>C4</code>.</p>`;
   $('#a4').onchange = e => { const x = +e.target.value; if (x >= 415 && x <= 466) { settings.a4 = x; saveSettings(); } else e.target.value = settings.a4; };
@@ -727,6 +728,11 @@ async function exportSongs() {
   if (!songs.length) { toast('Keine Lieder zum Exportieren'); return; }
   const data = buildData();
   const fname = `chor-lieder-${new Date().toISOString().slice(0, 10)}.json`;
+  if (IN_APP) {                                            // Android-App: Teilen-Menü des Systems
+    window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'share', name: fname, text: JSON.stringify(data, null, 2) }));
+    meta.exported = Date.now(); saveMeta(); if (view.name !== 'edit') render(view, true);
+    return;
+  }
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const file = new File([blob], fname, { type: 'application/json' });
   const done = () => { meta.exported = Date.now(); saveMeta(); if (view.name !== 'edit') render(view, true); };
@@ -803,7 +809,8 @@ document.getElementById('fileIn').onchange = async e => {
 /* ---------- Lieder-Datei auf dem Gerät ----------
    Die Lieder werden bei jeder Änderung automatisch in eine JSON-Datei geschrieben (gleiches Format wie der Export).
    Der Browser-Speicher bleibt die Arbeitskopie, damit die App offline und ohne Rückfrage startet. */
-const FS_OK = 'showSaveFilePicker' in window;
+const IN_APP = !!window.ReactNativeWebView;                // läuft in der Android-App (Expo)
+const FS_OK = !IN_APP && 'showSaveFilePicker' in window;
 const fileSt = { h: null, perm: 'none', err: '', saved: 0 };   // perm: none | prompt | granted
 const idb = (() => {
   let p;
@@ -908,6 +915,14 @@ function bindFileBanner() {
   if (a) a.onclick = fileSetup;
   if (b) b.onclick = fileAllow;
 }
+
+/* Zurück-Taste in der Android-App: true = von der App erledigt, false = App schliessen */
+window.__rnBack = () => {
+  const d = document.getElementById('dlg');
+  if (d.open) { d.close(); if (d.oncancel) d.oncancel(); return true; }
+  if (view.name !== 'list') { history.back(); return true; }
+  return false;
+};
 
 /* ---------- Start ---------- */
 history.replaceState({ name: 'list' }, '');
